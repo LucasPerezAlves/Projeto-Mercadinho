@@ -63,15 +63,10 @@
       <!-- Busca produto -->
       <div class="search-wrap" style="margin-bottom:12px">
         <span class="search-icon">🔍</span>
-        <input id="codigoVenda" placeholder="Código ou nome do produto" oninput="sugestoesDebounced()" onkeydown="teclaVenda(event)" autocomplete="off" />
+        <input id="codigoVenda" placeholder="Buscar/ler produto (ou código*qtd, ex: 005*3)" oninput="sugestoesDebounced()" onkeydown="teclaVenda(event)" autocomplete="off" />
       </div>
       <div id="sugestoes" style="display:none; border:1.5px solid var(--borda); border-radius:10px; background:white; max-height:160px; overflow-y:auto; margin-bottom:12px; box-shadow: var(--sombra);"></div>
       <div id="produtoSelecionado" style="display:none; background:var(--verde-bg); border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:13.5px; border:1px solid #a7f3c0;"></div>
-      <!-- Quantidade + Adicionar -->
-      <div style="display:flex; gap:10px; margin-bottom:16px;">
-        <input id="quantidadeVenda" type="number" placeholder="Qtd" min="1" style="max-width:100px;" />
-        <button class="btn btn-verde" style="flex:1;" onclick="adicionarAoCarrinho()">➕ Adicionar Item</button>
-      </div>
       <!-- Carrinho -->
       <div id="carrinhoWrap" style="display:none;">
         <div style="font-family:'Syne', system-ui, 'Segoe UI', Arial, sans-serif; font-size:13px; font-weight:700; color:var(--texto-leve); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">🧺 Itens no Carrinho</div>

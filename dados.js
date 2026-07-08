@@ -174,7 +174,6 @@
   let excluirVendaId = null;
   let edicaoVenda = null;      // cópia de trabalho da venda aberta no modal de edição
   let backupPendente = null;   // backup lido do arquivo, aguardando confirmação
-  let produtoVendaSelecionado = null;
 
   // ─── STATS ─────────────────────────────────────────────────────────────────
   // Chamada só quando os DADOS mudam (venda, cadastro, exclusão...) — não a cada
