@@ -25,9 +25,13 @@ function filtrarSugestoes() {
     document.getElementById('produtoSelecionado').style.display = 'none';
     return;
   }
-  // Não mostra sugestões quando o texto já é o atalho codigo*qtd
-  if (/^\S+\s*[x*]\s*\d+$/i.test(val)) {
+  // Só suprime a lista de sugestões se o atalho codigo*qtd apontar pra um
+  // produto REAL — senão "mix 2", "box 5" etc. (buscas de nome terminadas em
+  // x + número) ficariam sem sugestão nenhuma por engano
+  const comboDigitado = parseCodigoQtd(val);
+  if (comboDigitado && produtos.some(p => p.codigo.toLowerCase() === comboDigitado.codigo.toLowerCase())) {
     ultimasSugestoes = [];
+    sugestaoAtual = -1;
     document.getElementById('sugestoes').style.display = 'none';
     return;
   }
@@ -69,12 +73,13 @@ function confirmarSugestaoOuAdicionar() {
   const val = document.getElementById('codigoVenda').value.trim();
   if (!val) return;
 
+  // Só trata como atalho codigo*qtd se o código extraído for um produto real —
+  // senão cai no fluxo normal (evita mensagem de erro enganosa tipo "mix 2"
+  // virando "código não encontrado: mi")
   const combo = parseCodigoQtd(val);
   if (combo) {
     const p = produtos.find(x => x.codigo.toLowerCase() === combo.codigo.toLowerCase());
-    if (!p) { toast('⚠️ Código não encontrado: ' + combo.codigo); return; }
-    adicionarProdutoAoCarrinho(p, combo.quantidade);
-    return;
+    if (p) { adicionarProdutoAoCarrinho(p, combo.quantidade); return; }
   }
 
   const p = produtos.find(x => x.codigo.toLowerCase() === val.toLowerCase());
