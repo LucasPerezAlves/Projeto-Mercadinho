@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Mini Mercado</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header>
+  <div class="icon">🛒</div>
+  <div>
+    <h1>Sistema Mini Mercado</h1>
+    <p>Controle de estoque e vendas</p>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-card">
+    <div class="stat-label">📦 Produtos</div>
+    <div class="stat-valor" id="stat-produtos">0</div>
+  </div>
+  <div class="stat-card azul">
+    <div class="stat-label">🛒 Vendas</div>
+    <div class="stat-valor" id="stat-vendas">0</div>
+  </div>
+  <div class="stat-card laranja">
+    <div class="stat-label">💰 Faturamento</div>
+    <div class="stat-valor" id="stat-fat">R$ 0,00</div>
+  </div>
+  <div class="stat-card roxo">
+    <div class="stat-label">⚠️ Repor Estoque</div>
+    <div class="stat-valor" id="stat-sem">0</div>
+  </div>
+</div>
+
+<main>
+  <!-- FORMULÁRIOS -->
+  <div class="panel-grid">
+    <!-- Cadastrar Produto -->
+    <div class="panel">
+      <h2><span class="icon">📦</span> Cadastrar Produto</h2>
+      <div class="form-row">
+        <input id="codigo" placeholder="Código do produto" />
+        <input id="nome" placeholder="Nome do produto" />
+      </div>
+      <div class="form-row">
+        <input id="valor" type="number" step="0.01" placeholder="Preço de venda (R$)" />
+        <input id="estoque" type="number" placeholder="Qtd. em estoque" />
+      </div>
+      <div class="form-row">
+        <input id="estoqueMin" type="number" min="0" placeholder="Estoque mínimo (opcional)" />
+        <div style="display:flex; align-items:center; font-size:12px; color:var(--texto-leve);">Avisa "Repor" quando o estoque chegar nesse número</div>
+      </div>
+      <button class="btn btn-verde" onclick="salvarProduto()">✅ Salvar Produto</button>
+    </div>
+
+    <!-- Passar Venda -->
+    <div class="panel">
+      <h2><span class="icon">🛒</span> Passar Venda</h2>
+      <!-- Busca produto -->
+      <div class="search-wrap" style="margin-bottom:12px">
+        <span class="search-icon">🔍</span>
+        <input id="codigoVenda" placeholder="Buscar/ler produto (ou código*qtd, ex: 005*3)" oninput="sugestoesDebounced()" onkeydown="teclaVenda(event)" autocomplete="off" />
+      </div>
+      <div id="sugestoes" style="display:none; border:1.5px solid var(--borda); border-radius:10px; background:white; max-height:160px; overflow-y:auto; margin-bottom:12px; box-shadow: var(--sombra);"></div>
+      <div id="produtoSelecionado" style="display:none; background:var(--verde-bg); border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:13.5px; border:1px solid #a7f3c0;"></div>
+      <!-- Carrinho -->
+      <div id="carrinhoWrap" style="display:none;">
+        <div style="font-family:'Syne', system-ui, 'Segoe UI', Arial, sans-serif; font-size:13px; font-weight:700; color:var(--texto-leve); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:8px;">🧺 Itens no Carrinho</div>
+        <div id="listaCarrinho" style="border:1.5px solid var(--borda); border-radius:10px; overflow:hidden; margin-bottom:12px; max-height:200px; overflow-y:auto;"></div>
+        <div style="background:var(--verde-bg); border:1.5px solid #a7f3c0; border-radius:10px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <span style="font-size:13px; color:var(--texto-leve); font-weight:600;">TOTAL DA COMPRA</span>
+          <span id="totalCarrinho" style="font-family:'Syne', system-ui, 'Segoe UI', Arial, sans-serif; font-size:22px; font-weight:800; color:var(--verde);">R$ 0,00</span>
+        </div>
+        <!-- Pagamento: uma forma (valor automático) ou dividido em várias -->
+        <div id="areaPagamentos"></div>
+        <div id="resumoPagamentos" style="display:none;"></div>
+        <button class="btn btn-azul" onclick="finalizarVenda()">💳 Finalizar Venda</button>
+        <button onclick="limparCarrinho()" style="margin-top:8px; width:100%; padding:8px; border:none; border-radius:8px; background:#fee2e2; color:#991b1b; font-size:13px; font-weight:600; cursor:pointer;">🗑️ Limpar Carrinho</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABELA PRODUTOS -->
+  <div class="panel">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+      <h2 style="margin-bottom:0">📋 Produtos Cadastrados</h2>
+      <span id="contagem-produtos" style="font-size:13px; color:var(--texto-leve)"></span>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="buscaProduto" placeholder="Buscar por código, nome ou valor..." oninput="buscaProdutosDebounced()" />
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Produto</th>
+            <th>Preço Venda</th>
+            <th>Estoque</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaProdutos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TABELA VENDAS -->
+  <div class="panel">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+      <h2 style="margin-bottom:0">📊 Histórico de Vendas</h2>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span id="contagem-vendas" style="font-size:13px; color:var(--texto-leve)"></span>
+        <button onclick="abrirRelatorio()" style="background:linear-gradient(135deg,#1a4fa0,#2563eb); color:white; border:none; border-radius:10px; padding:9px 18px; font-family:'Syne', system-ui, 'Segoe UI', Arial, sans-serif; font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:7px; box-shadow:0 4px 14px rgba(26,79,160,0.3); transition:all 0.2s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''">🖨️ Imprimir Relatório</button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="buscaVenda" placeholder="Buscar venda..." oninput="buscaVendasDebounced()" />
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Data</th>
+            <th>Itens</th>
+            <th>Pagamento</th>
+            <th>Total</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaVendas"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- BACKUP / DADOS -->
+  <div class="panel">
+    <h2><span class="icon">💾</span> Backup / Dados</h2>
+    <div class="barra-backup">
+      <button class="btn-backup" onclick="exportarBackup()">⬇️ Exportar backup (.json)</button>
+      <button class="btn-backup" onclick="importarBackup()">⬆️ Importar backup</button>
+      <button class="btn-backup" onclick="exportarCSVProdutos()">📄 Produtos (CSV)</button>
+      <button class="btn-backup" onclick="exportarCSVVendas()">📄 Vendas (CSV)</button>
+      <span class="aviso-backup" id="avisoBackup"></span>
+    </div>
+  </div>
+  <input type="file" id="arquivoImportar" accept=".json,application/json" style="display:none" onchange="arquivoImportarSelecionado(this)" />
+</main>
+
+<!-- MODAL EDITAR PRODUTO -->
+<div class="modal-overlay" id="modalEditarProduto">
+  <div class="modal">
+    <h3>✏️ Editar Produto</h3>
+    <div class="campo"><label>Código</label><input id="edit-codigo" /></div>
+    <div class="campo"><label>Nome</label><input id="edit-nome" /></div>
+    <div class="campo"><label>Preço de Venda (R$)</label><input id="edit-valor" type="number" step="0.01" /></div>
+    <div class="campo"><label>Estoque</label><input id="edit-estoque" type="number" /></div>
+    <div class="campo"><label>Estoque Mínimo (alerta de reposição)</label><input id="edit-estoque-min" type="number" min="0" /></div>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="fecharModal('modalEditarProduto')">Cancelar</button>
+      <button class="btn btn-salvar" onclick="confirmarEditarProduto()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR EXCLUIR PRODUTO -->
+<div class="modal-overlay" id="modalExcluirProduto">
+  <div class="modal">
+    <h3>🗑️ Excluir Produto</h3>
+    <p style="color:var(--texto-leve); font-size:14px;">Tem certeza que deseja excluir o produto <strong id="excluir-produto-nome"></strong>? Esta ação não pode ser desfeita.</p>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="fecharModal('modalExcluirProduto')">Cancelar</button>
+      <button class="btn btn-confirmar" onclick="confirmarExcluirProduto()">🗑️ Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR VENDA (edita itens e pagamentos da transação) -->
+<div class="modal-overlay" id="modalEditarVenda">
+  <div class="modal" style="max-width:560px;">
+    <h3>✏️ Editar Venda</h3>
+    <div id="editarVendaCorpo"></div>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="fecharModal('modalEditarVenda')">Cancelar</button>
+      <button class="btn btn-salvar" onclick="confirmarEditarVenda()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REPOR ESTOQUE -->
+<div class="modal-overlay" id="modalRepor">
+  <div class="modal">
+    <h3>➕ Repor Estoque</h3>
+    <p id="repor-info" style="color:var(--texto-leve); font-size:14px; margin-bottom:16px; line-height:1.5;"></p>
+    <div class="campo">
+      <label>Quantidade a adicionar</label>
+      <input id="repor-qtd" type="number" min="1" placeholder="Ex: 12" onkeydown="if(event.key==='Enter') confirmarRepor()" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="fecharModal('modalRepor')">Cancelar</button>
+      <button class="btn btn-salvar" onclick="confirmarRepor()">➕ Adicionar ao estoque</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR IMPORTAÇÃO DE BACKUP -->
+<div class="modal-overlay" id="modalImportar">
+  <div class="modal">
+    <h3>⬆️ Importar Backup</h3>
+    <p id="importar-detalhes" style="color:var(--texto-leve); font-size:14px; line-height:1.6;"></p>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="cancelarImportar()">Cancelar</button>
+      <button class="btn btn-confirmar" onclick="confirmarImportar()">⬆️ Substituir dados</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR EXCLUIR VENDA -->
+<div class="modal-overlay" id="modalExcluirVenda">
+  <div class="modal">
+    <h3>🗑️ Excluir Venda</h3>
+    <p style="color:var(--texto-leve); font-size:14px;">Tem certeza que deseja excluir esta venda? O estoque <strong>não será</strong> restaurado automaticamente.</p>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="fecharModal('modalExcluirVenda')">Cancelar</button>
+      <button class="btn btn-confirmar" onclick="confirmarExcluirVenda()">🗑️ Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SENHA -->
+<div class="modal-overlay" id="modalSenha">
+  <div class="modal">
+    <h3>🔒 Acesso Restrito</h3>
+    <p style="color:var(--texto-leve); font-size:14px; margin-bottom:18px;">Digite a senha para continuar com esta ação no histórico de vendas.</p>
+    <div class="campo">
+      <label>Senha</label>
+      <input id="inputSenha" type="password" placeholder="Digite a senha..." onkeydown="if(event.key==='Enter') confirmarSenha()" autocomplete="off" />
+    </div>
+    <div id="senhaErro" style="display:none; color:#c0392b; font-size:12px; font-weight:600; margin-top:-8px; margin-bottom:8px;">❌ Senha incorreta. Tente novamente.</div>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="fecharModalSenha()">Cancelar</button>
+      <button class="btn btn-confirmar" onclick="confirmarSenha()">🔓 Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RELATÓRIO DE VENDAS -->
+<div class="modal-overlay" id="modalRelatorio" style="align-items:center;">
+  <div class="modal" style="max-width:520px;">
+    <h3>🖨️ Relatório de Vendas</h3>
+    <p style="color:var(--texto-leve); font-size:13.5px; margin-bottom:20px;">Selecione o período desejado para gerar o relatório.</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;">
+      <button class="periodo-btn" onclick="setPeriodo('hoje', this)">Hoje</button>
+      <button class="periodo-btn" onclick="setPeriodo('ontem', this)">Ontem</button>
+      <button class="periodo-btn" onclick="setPeriodo('semana', this)">Essa semana</button>
+      <button class="periodo-btn" onclick="setPeriodo('mes', this)">Esse mês</button>
+      <button class="periodo-btn" onclick="setPeriodo('tudo', this)">Tudo</button>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px;">
+      <div class="campo"><label>Data inicial</label><input type="date" id="relDtInicio" oninput="atualizarPreview()" /></div>
+      <div class="campo"><label>Data final</label><input type="date" id="relDtFim" oninput="atualizarPreview()" /></div>
+    </div>
+    <div class="campo" style="margin-bottom:18px;">
+      <label>Forma de Pagamento (opcional)</label>
+      <select id="relPagamento" onchange="atualizarPreview()">
+        <option value="">Todas</option>
+        <option>PIX</option>
+        <option>Dinheiro</option>
+        <option>Cartão Débito</option>
+        <option>Cartão Crédito</option>
+      </select>
+    </div>
+    <div id="relPreview" style="background:var(--cinza); border-radius:10px; padding:14px 16px; margin-bottom:18px; font-size:13px; display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span id="relPreviewTxt" style="color:var(--texto-leve);"></span>
+        <span id="relPreviewTotal" style="font-family:'Syne', system-ui, 'Segoe UI', Arial, sans-serif; font-weight:800; color:var(--verde); font-size:18px;"></span>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-cancelar" onclick="fecharModal('modalRelatorio')">Cancelar</button>
+      <button class="btn" onclick="gerarRelatorio()" style="background:linear-gradient(135deg,#1a4fa0,#2563eb); color:white; flex:1.5;">🖨️ Gerar e Imprimir</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+
+<!--
+  IMPORTANTE: os arquivos .js abaixo precisam ficar juntos, nesta mesma pasta,
+  ao lado deste index.html. Não são módulos ES (import/export) de propósito —
+  type="module" é bloqueado pelo Chrome/Edge quando o HTML é aberto via
+  duplo-clique (file://) sem servidor. A ORDEM importa: cada arquivo pode usar
+  funções/variáveis dos arquivos carregados ANTES dele.
+-->
+<script src="ui.js"></script>
+<script src="dados.js"></script>
+<script src="produtos.js"></script>
+<script src="venda.js"></script>
+<script src="historico.js"></script>
+<script src="relatorio.js"></script>
+<script src="backup.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
