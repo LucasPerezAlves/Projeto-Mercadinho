@@ -89,6 +89,7 @@ function confirmarSugestaoOuAdicionar() {
 
 // Leitor de código de barras (tipo teclado) + navegação por setas
 function teclaVenda(e) {
+  if (e.key === 'Enter' && e.ctrlKey) return; // deixa o Ctrl+Enter global (finalizar venda) tratar sozinho
   if (e.key === 'ArrowDown') { e.preventDefault(); moverSugestao(1); return; }
   if (e.key === 'ArrowUp')   { e.preventDefault(); moverSugestao(-1); return; }
   if (e.key === 'Enter')     { e.preventDefault(); confirmarSugestaoOuAdicionar(); return; }

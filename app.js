@@ -1,4 +1,4 @@
-// app.js — inicialização (atalhos de teclado chegam na Tarefa 3)
+// app.js — inicialização e atalhos de teclado globais
 
   // ─── INIT ──────────────────────────────────────────────────────────────────
   renderProdutos();
